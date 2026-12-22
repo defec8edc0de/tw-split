@@ -101,7 +101,7 @@ Optional settings live in the **Blog post** panel of the editor:
 * *URL*
 * *Images*: only needed for images that aren't referenced in the text
 
-Images used in the text as `![alt](#Image title)` or `[img[Image title]]` are published next to the post. External image URLs are refused.
+To add images or other files from disk, press the **paperclip** in the editor toolbar (*Attach file*, Ctrl+Alt+A). Each file becomes an encrypted tiddler and is linked at the cursor (`[img[…]]` for images, `[[…]]` otherwise). Images used in the text as `[img[…]]` or `![alt](#Image title)` are published next to the post. External image URLs are refused.
 
 The publisher refuses anything that could pull in other notes or run code, outside of code blocks:
 

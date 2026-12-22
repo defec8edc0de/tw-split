@@ -1,0 +1,10 @@
+title: $:/plugins/tw-enc-sync/ui/EditorToolbar/attach
+tags: $:/tags/EditorToolbar
+icon: $:/core/images/import-button
+caption: Attach file
+description: Attach files from your disk (images, PDFs, …): they are imported as encrypted tiddlers and linked at the cursor
+condition: [<targetTiddler>]
+shortcuts: ((enc-attach))
+list-after: $:/core/ui/EditorToolbar/picture
+
+<$action-enc-insertfile/>

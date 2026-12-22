@@ -43,9 +43,10 @@ exports.startup = function() {
 		if(!P.SLUG_RE.test(slug)) { return null; }
 		return (String(f[P.FIELDS.lang] || "en") === "de" ? "/de" : "") + "/blog/" + slug + "/";
 	}
-	function build(title) {
+	function nowIso() { return new Date().toISOString().replace(/\.\d+Z$/,"Z"); }
+	function build(title,now) {   // now: fallback date for notes without "created"; the confirm step reuses the preview's value
 		var f = fieldsOf(title);
-		return P.buildPost(f,{convert: convert, resolve: resolve, mediaFields: fieldsOf, now: new Date().toISOString().replace(/\.\d+Z$/,"Z")});
+		return P.buildPost(f,{convert: convert, resolve: resolve, mediaFields: fieldsOf, now: now || nowIso()});
 	}
 	function client() {
 		var e = $tw.encSync, token = e.d && e.d.getToken && e.d.getToken();
@@ -65,8 +66,8 @@ exports.startup = function() {
 			$tw.wiki.addTiddler(new $tw.Tiddler(cur.fields,{tags: (cur.fields.tags || []).concat([P.TAG])}));
 		}
 		try {
-			var post = build(title);
-			previewed = {title: title, markdown: post.markdown, path: post.path};
+			var now = nowIso(), post = build(title,now);
+			previewed = {title: title, markdown: post.markdown, path: post.path, now: now};
 			var f = fieldsOf(title);
 			$tw.wiki.addTiddler(new $tw.Tiddler({title: PREVIEW, type: "text/plain", text: post.markdown, "post-title": title, "post-path": post.path,
 				"post-media": post.media.map(function(m) { return m.path; }).join(" "), "post-published": f[P.FIELDS.sha] ? "yes" : "no", "post-lang": post.lang}));
@@ -80,8 +81,12 @@ exports.startup = function() {
 		var pv = previewed; previewed = null;
 		if(!pv) { setStatus("Open the preview first (Publish post button).","error"); return false; }
 		var post;
-		try { post = build(pv.title); } catch(e) { setStatus("Not published: " + (e && e.message || e),"error"); return false; }
-		if(post.markdown !== pv.markdown || post.path !== pv.path) { setStatus("The tiddler changed after the preview; open the preview again.","error"); return false; }
+		try { post = build(pv.title,pv.now); } catch(e) { setStatus("Not published: " + (e && e.message || e),"error"); return false; }
+		if(post.markdown !== pv.markdown || post.path !== pv.path) {
+			var a = pv.markdown.split("\n"), b = post.markdown.split("\n"), i = 0;
+			while(i < a.length && i < b.length && a[i] === b[i]) { i++; }
+			setStatus("The note changed after the preview (line " + (i + 1) + ": \"" + (b[i] || "").substr(0,80) + "\"); open the preview again.","error"); return false;
+		}
 		var lines = post.markdown.split("\n").length, kb = Math.ceil(post.markdown.length / 1024);
 		if(!ask("Publish \"" + pv.title + "\" as PUBLIC plaintext?\n\n" + post.path + " (" + lines + " lines, " + kb + " KB)" +
 			(post.media.length ? "\n+ " + post.media.length + " image(s)" : "") + "\n\nAnyone can read it once the site rebuilds. Git history keeps it even after unpublishing.")) { setStatus("Publishing cancelled.","info"); return false; }

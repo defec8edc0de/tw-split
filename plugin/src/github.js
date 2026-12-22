@@ -48,7 +48,9 @@ var utf8 = new TextDecoder("utf-8");   // lenient: used for diagnostics / JSON t
 function readBody(res,max,truncate) {
 	var len = parseInt((res.headers && res.headers.get && res.headers.get("content-length")) || "0",10);
 	function cancel() { try { var p = res.body && res.body.cancel && res.body.cancel(); if(p && p.catch) { p.catch(function() {}); } } catch(e) {} }
-	if(len > max && !truncate) { cancel(); return Promise.reject(new Error("response too large")); }
+	// Content-Length is the ENCODED size: hosts such as GitHub Pages gzip even random (encrypted) data, which makes it slightly LARGER
+	// than the file. So the header is only a coarse early exit; the exact cap below applies to the decoded bytes actually received.
+	if(len > max + Math.floor(max / 8) + 65536 && !truncate) { cancel(); return Promise.reject(new Error("response too large")); }
 	if(!res.body || typeof res.body.getReader !== "function") {   // no streaming API: best effort
 		return res.arrayBuffer().then(function(b) {
 			if(b.byteLength > max) { if(truncate) { return new Uint8Array(b,0,max); } throw new Error("response too large"); }

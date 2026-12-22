@@ -248,6 +248,7 @@ srv.listen(0, async () => {
       w.confirm = () => { asked++; return false; }; asked = 0; T.wiki.deleteTiddler(PRV);
       T.wiki.addTiddler(new T.Tiddler({ title: 'PUB ok', tags: 'publish:blog journal', 'publish-tags': 'demo', type: 'text/x-markdown', text: 'Hello [[PUB secret]] world.' }));
       T.rootWidget.dispatchEvent({ type: 'tm-enc-post-preview', param: 'PUB ok' });
+      await sleep(1100);   // regression: a note without "created" must not look changed when the clock ticks between preview and confirm
       const pv = T.wiki.getTiddler(PRV);
       check('publish: preview shows the exact Markdown, path and no vault tags', pv && pv.fields['post-path'] === 'content/blog/pub-ok/index.md' && /Hello PUB secret world\./.test(pv.fields.text) && !/journal/.test(pv.fields.text) && pv.fields.type === 'text/plain');
       const n0 = await hist();

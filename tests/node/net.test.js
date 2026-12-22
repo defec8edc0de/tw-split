@@ -116,6 +116,29 @@ test('engine page fetches: cross-origin redirect never followed, no Authorizatio
   err = await rejects(E.fetchBytes('m/' + 'a'.repeat(32) + '.bin')); ok('hanging page file times out', !!err && /timed out/.test(err.message) && Date.now() - t0 < 3000, err && err.message);
 });
 
+test('gzip on the wire (GitHub Pages): Content-Length of the ENCODED body may exceed the file size', async () => {
+  const zlib = require('zlib');
+  const raw = crypto.randomBytes(589856);              // like an encrypted image: incompressible, gzip makes it ~200 bytes LARGER
+  const gz = zlib.gzipSync(raw);
+  ok('fixture: gzip of random data is larger than the data', gz.length > raw.length + 64, [raw.length, gz.length]);
+  const big = crypto.randomBytes(raw.length + 4096), gzBig = zlib.gzipSync(big);
+  const pages = await listen((q, r) => {
+    const body = q.url.indexOf('big') !== -1 ? gzBig : gz;
+    r.writeHead(200, { 'content-type': 'application/octet-stream', 'content-encoding': 'gzip', 'content-length': body.length }); r.end(body);
+  });
+  const E = new Engine({ cfg: { repo: 'o/r', branch: 'master', apiBase: 'https://api.github.com', base: '' }, dek: Uint8Array.from(crypto.randomBytes(32)), fetch: (u, i) => fetch(u, i), baseUrl: pages.url + '/vault/tw.html', getToken: () => TOKEN, storage: null, isBase64Type: () => false, categoryOrder: () => [], onStatus: () => {}, requestTimeoutMs: 5000 });
+  const got = await E.fetchBytes('abcdef012345/' + 'a'.repeat(32) + '.bin', undefined, raw.length + 64).catch(e => e);
+  // Browsers (Chrome) expose Content-Length = ENCODED (gzip) size while handing out the decoded body: emulate exactly that.
+  const EB = new Engine({ cfg: { repo: 'o/r', branch: 'master', apiBase: 'https://api.github.com', base: '' }, dek: Uint8Array.from(crypto.randomBytes(32)),
+    fetch: async () => ({ ok: true, status: 200, url: '', headers: { get: (k) => (/^content-length$/i.test(k) ? String(gz.length) : /^content-encoding$/i.test(k) ? 'gzip' : null) }, body: new Blob([raw]).stream() }),
+    baseUrl: 'https://defec8edc0.de/vault/tw.html', getToken: () => TOKEN, storage: null, isBase64Type: () => false, categoryOrder: () => [], onStatus: () => {}, requestTimeoutMs: 5000 });
+  const gotB = await EB.fetchBytes('abcdef012345/' + 'c'.repeat(32) + '.bin', undefined, raw.length + 64).catch(e => e);
+  ok('browser-style: Content-Length (gzip) > cap but decoded body fits -> accepted', gotB instanceof Uint8Array && gotB.length === raw.length, gotB && gotB.message);
+  ok('decoded body within the cap is accepted although Content-Length (gzip) is larger', got instanceof Uint8Array && got.length === raw.length && Buffer.compare(Buffer.from(got), raw) === 0, got && got.message);
+  const err = await rejects(E.fetchBytes('abcdef012345/' + 'b'.repeat(32) + '.bin?big', undefined, raw.length + 64));
+  ok('a decoded body larger than the cap is still refused', !!err && /too large/.test(err.message), err && err.message);
+});
+
 (async () => {
   for (const [n, fn] of tests) { current = n; try { await fn(); } catch (e) { ok('threw ' + (e && e.stack || e), false); } }
   servers.forEach(s => { s.closeAllConnections && s.closeAllConnections(); s.close(); });

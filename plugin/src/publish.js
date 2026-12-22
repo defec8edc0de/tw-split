@@ -87,7 +87,7 @@ function convertImgSyntax(md) {
 	for(var i = 0; i < parts.length; i++) {
 		if(i % 2 === 1) { out += parts[i]; continue; }
 		out += parts[i].replace(/\[img(?:\s+[^\[\]]*)?\[([^\]|]*?)(?:\|([^\]]*?))?\]\]/g,function(all,a,b) {
-			var alt = b === undefined ? "" : a, target = b === undefined ? a : b;
+			var target = b === undefined ? a : b, alt = b === undefined ? target.replace(/\.[A-Za-z0-9]{2,5}$/,"").replace(/[-_]+/g," ").trim() : a;
 			return "![" + alt.replace(/[\[\]]/g,"") + "](#" + target.replace(/[()]/g,"") + ")";
 		});
 	}

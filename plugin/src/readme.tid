@@ -34,7 +34,7 @@ Filled in automatically: title, date (created), last update (modified), a descri
 
 Optional, in the //Blog post// panel of the editor (shown for tagged notes): //Summary// (`summary`), //Post tags// (`publish-tags`; your vault tags are never copied), //Language// (`publish-lang`: en/de), //URL// (`publish-slug`), //Images// (`publish-media`, only for images not used in the text).
 
-Images: import a PNG/JPEG/WebP as an image tiddler and use it in the text as `![alt text](#Image title)` or `[img[Image title]]`; it is published next to the post automatically. External image URLs are refused (the website only shows its own images).
+Images and other files: in the editor, press the ''paperclip'' (//Attach file//, or Ctrl+Alt+A) and pick files from your disk. Each file becomes an encrypted tiddler and is linked at the cursor: images as `[img[name.png]]`, other files (PDF, …) as `[[name.pdf]]`. Images used in a post this way (or as `![alt text](#Image title)`) are published next to it automatically; links to other files become plain text in the post. External image URLs are refused (the website only shows its own images).
 
 Links: `[[Other note]]` becomes a link if that note is published, otherwise plain text. Refused (they could pull in private notes or run code): transclusions `{{…}}`, macros `<<…>>`, widgets `<$…>`, raw HTML, pragmas; inside code blocks they are fine. Invisible or bidi-control Unicode is refused too.
 
